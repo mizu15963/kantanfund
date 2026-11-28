@@ -22,6 +22,10 @@ export const BLOG = {
   listPath: "/articles/",
   // TOP とハブページに出す新着記事の数（続きは記事一覧で見る）
   latestCount: 6,
+  // 記事名の検索（docs/site.md の「記事の検索」）。記事一覧の URL の ?q= に語句を入れる
+  searchParam: "q",
+  searchPlaceholder: "記事名で検索（例: NISA）",
+  searchMaxLength: 50,
 } as const;
 
 // カテゴリ（microCMS の categories のコンテンツID）

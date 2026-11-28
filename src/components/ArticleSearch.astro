@@ -1,0 +1,60 @@
+---
+// 記事名（タイトル）の検索窓（仕様: docs/site.md の「記事の検索」）
+// TOP・記事一覧・スマホのメニューに置く。送信すると /articles/?q={語句} に移り、記事一覧の中で絞り込む
+// 本文は検索しない（「投資」などのよくある言葉でほぼ全記事が当たってしまうため）
+import { BLOG } from "@constants/index.ts";
+
+interface Props {
+  // 入力欄の id（1つのページに複数置くので、置く場所ごとに変える）
+  id: string;
+  // 入力欄の上に出す項目名（なしのときは画面に出さず、読み上げ用にだけ付ける）
+  label?: string;
+  // 記事一覧の中に置くとき true（ページを移らずにその場で絞り込む。処理は CategoryFilter のスクリプト）
+  inList?: boolean;
+  class?: string;
+}
+const { id, label, inList = false, class: className } = Astro.props;
+---
+
+<form
+  action={BLOG.listPath}
+  method="get"
+  role="search"
+  class:list={[className]}
+  data-article-search
+  data-list-search={inList ? "" : undefined}
+>
+  <label for={id} class:list={[label ? "block text-sm font-bold" : "sr-only"]}>
+    {label ?? "記事名で検索"}
+  </label>
+  <div class:list={["flex gap-2", label ? "mt-2" : ""]}>
+    <input
+      id={id}
+      type="search"
+      name={BLOG.searchParam}
+      placeholder={BLOG.searchPlaceholder}
+      maxlength={BLOG.searchMaxLength}
+      enterkeyhint="search"
+      autocomplete="off"
+      class="min-w-0 flex-1 rounded-box border-2 border-line bg-background px-4 py-2.5 text-base placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+    />
+    <button
+      type="submit"
+      class="inline-flex shrink-0 items-center gap-1.5 rounded-button border-2 border-primary bg-primary px-4 text-sm font-bold text-white hover:bg-background hover:text-foreground active:scale-[0.97] motion-reduce:active:scale-100"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        class="size-4"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="m20 20-4-4"></path>
+      </svg>
+      検索
+    </button>
+  </div>
+</form>

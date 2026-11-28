@@ -1,6 +1,7 @@
 ---
 // 記事一覧のカテゴリの絞り込み（チップを横に並べる。仕様: docs/site.md の「記事一覧」）
 // カテゴリごとの一覧ページは作らず、/articles/?category={カテゴリID} で絞り込んだ状態を表す（URL を共有・リンクできるように）
+// 記事名の検索（?q=。ArticleSearch）の絞り込みもこの部品のスクリプトで行い、カテゴリと組み合わせられる
 // JavaScript が動かないときは全記事を表示する
 import type { Category } from "@libs/microcms.ts";
 import { BLOG } from "@constants/index.ts";
@@ -43,15 +44,47 @@ const chips = [
 }
 
 <script>
-  // URL の ?category= に合わせて、チップの選択と記事の表示を切り替える
+  // URL の ?category=（カテゴリ）と ?q=（記事名の検索）に合わせて、チップの選択と記事の表示を切り替える
+  // 検索は記事名だけが対象。全角・半角、大文字・小文字、ひらがな・カタカナの違いは同じものとみなし、
+  // スペースで区切った語句はすべて含む記事だけを出す（docs/site.md の「記事の検索」）
+  import { BLOG } from "@constants/index.ts";
+
   const filter = document.querySelector<HTMLElement>("[data-category-filter]");
   const items = document.querySelectorAll<HTMLElement>("[data-blog-list] > li");
   const empty = document.querySelector<HTMLElement>("[data-blog-empty]");
+  const summary = document.querySelector<HTMLElement>("[data-search-summary]");
+  const search = document.querySelector<HTMLFormElement>("[data-list-search]");
+  const searchInput = search?.querySelector<HTMLInputElement>("input");
+
+  const normalize = (text: string) =>
+    text
+      .normalize("NFKC")
+      .toLowerCase()
+      .replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+  const titles = new Map(
+    [...items].map((item) => [item, normalize(item.dataset.title ?? "")])
+  );
+
+  const readParams = () => {
+    const params = new URL(location.href).searchParams;
+    return {
+      category: params.get("category") ?? "",
+      q: (params.get(BLOG.searchParam) ?? "").trim(),
+    };
+  };
+
+  // 今の条件の URL（空の条件は付けない）
+  const buildUrl = (category: string, q: string) => {
+    const url = new URL(BLOG.listPath, location.origin);
+    if (category) url.searchParams.set("category", category);
+    if (q) url.searchParams.set(BLOG.searchParam, q);
+    return url.pathname + url.search;
+  };
 
   const apply = () => {
     const chips =
       filter?.querySelectorAll<HTMLAnchorElement>("a[data-category]") ?? [];
-    const requested = new URL(location.href).searchParams.get("category") ?? "";
+    const { category: requested, q } = readParams();
     // 存在しないカテゴリが指定されたときは「すべて」
     const current = [...chips].some(
       (chip) => chip.dataset.category === requested
@@ -62,16 +95,35 @@ const chips = [
       if (chip.dataset.category === current)
         chip.setAttribute("aria-current", "page");
       else chip.removeAttribute("aria-current");
+      // チップを押しても検索の語句は残す
+      chip.href = buildUrl(chip.dataset.category ?? "", q);
     });
+    if (searchInput && document.activeElement !== searchInput)
+      searchInput.value = q;
+
+    const terms = normalize(q).split(/\s+/).filter(Boolean);
     let shown = 0;
     items.forEach((item) => {
-      const visible =
+      const inCategory =
         !current ||
         (item.dataset.categories ?? "").split(" ").includes(current);
+      const title = titles.get(item) ?? "";
+      const matched = terms.every((term) => title.includes(term));
+      const visible = inCategory && matched;
       item.hidden = !visible;
       if (visible) shown += 1;
     });
-    if (empty) empty.hidden = shown > 0;
+
+    if (summary) {
+      summary.hidden = !q;
+      summary.textContent = q ? `「${q}」の検索結果：${shown}件` : "";
+    }
+    if (empty) {
+      empty.hidden = shown > 0;
+      empty.textContent = q
+        ? `「${q}」に一致する記事は見つかりませんでした。ほかの言葉で検索してみてください。`
+        : "このカテゴリの記事はまだありません。";
+    }
   };
 
   filter?.addEventListener("click", (event) => {
@@ -83,6 +135,22 @@ const chips = [
     history.pushState(null, "", chip.href);
     apply();
   });
+
+  // 記事一覧の中の検索窓は、ページを移らずにその場で絞り込む
+  search?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const q = (searchInput?.value ?? "").trim();
+    history.pushState(null, "", buildUrl(readParams().category, q));
+    apply();
+    searchInput?.blur();
+  });
+  // 打つたびに絞り込む（履歴は増やさない）。検索窓の × で消したときも全件に戻る
+  searchInput?.addEventListener("input", () => {
+    const q = searchInput.value.trim();
+    history.replaceState(null, "", buildUrl(readParams().category, q));
+    apply();
+  });
+
   window.addEventListener("popstate", apply);
   apply();
 </script>
