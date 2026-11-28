@@ -42,6 +42,19 @@ const noindex = SITE.noindex || Meta.noindex || isPreviewBuild;
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
     {
+      /* LINE のアプリ内ブラウザで開かれたら、端末の既定のブラウザで開き直す（docs/site.md の「LINE で開かれたとき」）。読み込みを待たずに移すため head の先頭に置く */
+    }
+    <script is:inline>
+      (function () {
+        if (!/ Line\//.test(navigator.userAgent)) return;
+        var url = new URL(location.href);
+        // 付いていれば移した後（または移せなかった）なので何もしない（繰り返しを防ぐ）
+        if (url.searchParams.has("openExternalBrowser")) return;
+        url.searchParams.set("openExternalBrowser", "1");
+        location.replace(url.href);
+      })();
+    </script>
+    {
       /* アイコン（docs/design.md の「画像・アイコン」）。iPhone は SVG を使わないため、ホーム画面用に PNG も置く */
     }
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
