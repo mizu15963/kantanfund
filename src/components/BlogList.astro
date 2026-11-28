@@ -1,6 +1,6 @@
 ---
 // 記事の並び（仕様: docs/article.md）。区切り線で区切ったリスト（左に小さめの画像）
-// 記事一覧の絞り込み（CategoryFilter）は、各行の data-categories を見て表示・非表示を切り替える
+// 記事一覧の絞り込み（CategoryFilter）は、各行の data-categories（カテゴリ）と data-title（記事名の検索）を見て表示・非表示を切り替える
 import Date from "@components/Date.astro";
 import type { BlogSummary } from "@libs/microcms.ts";
 import { blogPath, blogPublishedAt, blogThumbnail } from "@libs/format.ts";
@@ -25,6 +25,7 @@ const { blogs }: Props = Astro.props;
           data-categories={(blog.category ?? [])
             .map((category) => category.id)
             .join(" ")}
+          data-title={blog.title}
         >
           <a href={blogPath(blog)} class="group flex gap-4 py-4">
             {/* 画像はホバーで少し拡大する（枠の外にははみ出さない） */}

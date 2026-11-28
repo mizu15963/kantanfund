@@ -1,8 +1,9 @@
 ---
 // ヘッダー（画面幅いっぱい・画面の上に固定。仕様: docs/design.md の「レイアウト」）
-// スマホ・タブレット幅: 左にロゴ、右にメニューのボタン（details で開閉する）。PC 幅（lg 以上）: メニューの項目を横に並べる
+// スマホ・タブレット幅: 左にロゴ、右にメニューのボタン（details で開閉する。中に記事名の検索窓）。PC 幅（lg 以上）: メニューの項目を横に並べる
 import Logo from "@components/Logo.astro";
 import HubIcon from "@components/HubIcon.astro";
+import ArticleSearch from "@components/ArticleSearch.astro";
 import { BLOG, CATEGORY } from "@constants/index.ts";
 ---
 
@@ -53,7 +54,9 @@ import { BLOG, CATEGORY } from "@constants/index.ts";
         aria-label="メニュー"
         class="absolute inset-x-0 top-full border-b-2 border-primary bg-background"
       >
-        <div class="mx-auto max-w-app px-4 pt-2 pb-6">
+        <div class="mx-auto max-w-app px-4 pt-4 pb-6">
+          {/* 記事名の検索（送信すると記事一覧で絞り込む） */}
+          <ArticleSearch id="search-menu" class="mb-2" />
           <ul class="divide-y divide-line">
             {
               CATEGORY.hubs.map((hub) => (
