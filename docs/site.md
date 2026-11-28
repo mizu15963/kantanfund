@@ -108,3 +108,10 @@
 - 旧サイトと同じ GA4 の測定ID を `src/constants/index.ts` の `ANALYTICS.ga4MeasurementId` に入れる（`G-1BD1TYK7XG`。空にすると計測しない）。
 - 本番のドメインで開いたときだけ計測する（手元の確認や workers.dev のアクセスを混ぜないため）。
 - Search Console は旧サイトのプロパティをそのまま使う。所有権の確認の引き継ぎ方・公開日の確認・公開後に見ることは [analytics.md](analytics.md)。
+
+## LINE で開かれたとき
+
+- LINE のアプリ内ブラウザでは表示が崩れることがあるため、LINE で開かれたら端末の既定のブラウザ（Safari・Chrome など）で開き直す。
+- 仕組み: `src/layouts/Layout.astro` の head の先頭で、ブラウザの名乗り（User-Agent）に ` Line/` が含まれるときだけ、今の URL に `?openExternalBrowser=1` を付けて開き直す（LINE が用意している、外部ブラウザで開くための指定）。今のクエリや `#` 以降はそのまま残す。
+- すでに `openExternalBrowser` が付いているときは何もしない（繰り返しを防ぐ。LINE が外部ブラウザで開けなかったときも、そのまま LINE 内で読める）。
+- 検索エンジンのクローラーや普通のブラウザには関係しない。canonical は `openExternalBrowser` を付けない URL のまま。
